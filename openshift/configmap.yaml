@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: presenton-config
+  labels:
+    app: presenton
+data:
+  can-change-keys: "false"
+  llm-provider: "openai"
+  openai-model: "gpt-4o"
+  google-model: "models/gemini-2.0-flash"
+  anthropic-model: "claude-3-5-sonnet-20241022"
+  image-provider: "dall-e-3"
+  disable-anonymous-tracking: "true"

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+import os
 import aiohttp
 from typing import List, Any
 from utils.get_layout_by_name import get_layout_by_name
@@ -8,7 +9,8 @@ LAYOUTS_ROUTER = APIRouter(prefix="/layouts", tags=["Layouts"])
 
 @LAYOUTS_ROUTER.get("/", summary="Get available layouts")
 async def get_layouts():
-    url = "http://localhost:3000/api/layouts"  # Adjust port if needed
+    base_url = os.getenv("NEXTJS_URL", "http://localhost:3000")
+    url = f"{base_url}/api/layouts"
     async with aiohttp.ClientSession() as session:
         async with session.get(url) as response:
             if response.status != 200:

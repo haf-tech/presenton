@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: presenton
+  labels:
+    app: presenton
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: presenton
+  template:
+    metadata:
+      labels:
+        app: presenton
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1001
+      containers:
+      - name: presenton
+        image: presenton:latest
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        - containerPort: 3000
+          name: nextjs
+          protocol: TCP
+        - containerPort: 8000
+          name: fastapi
+          protocol: TCP
+        - containerPort: 8001
+          name: mcp
+          protocol: TCP
+        env:
+        - name: APP_DATA_DIRECTORY
+          value: /app_data
+        - name: TEMP_DIRECTORY
+          value: /tmp/presenton
+        - name: CHROMA_DB_PATH
+          value: /app_data/chroma
+        - name: CHROMA_MODEL_PATH
+          value: /app_data/chroma/models
+        - name: NEXTJS_URL
+          value: http://localhost:3000
+        - name: MIGRATE_DATABASE_ON_STARTUP
+          value: "true"
+        - name: CAN_CHANGE_KEYS
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: can-change-keys
+        - name: LLM
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: llm-provider
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: openai-api-key
+              optional: true
+        - name: OPENAI_MODEL
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: openai-model
+              optional: true
+        - name: GOOGLE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: google-api-key
+              optional: true
+        - name: GOOGLE_MODEL
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: google-model
+              optional: true
+        - name: ANTHROPIC_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: anthropic-api-key
+              optional: true
+        - name: ANTHROPIC_MODEL
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: anthropic-model
+              optional: true
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: database-url
+              optional: true
+        - name: IMAGE_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: image-provider
+        - name: PEXELS_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: pexels-api-key
+              optional: true
+        - name: PIXABAY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: presenton-secrets
+              key: pixabay-api-key
+              optional: true
+        - name: DISABLE_ANONYMOUS_TRACKING
+          valueFrom:
+            configMapKeyRef:
+              name: presenton-config
+              key: disable-anonymous-tracking
+        volumeMounts:
+        - name: app-data
+          mountPath: /app_data
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /docs
+            port: 8000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /docs
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: app-data
+        persistentVolumeClaim:
+          claimName: presenton-data
+      - name: tmp
+        emptyDir: {}

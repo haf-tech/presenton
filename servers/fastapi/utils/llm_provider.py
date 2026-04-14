@@ -70,3 +70,35 @@ def get_model():
             status_code=500,
             detail=f"Invalid LLM provider. Please select one of: openai, google, anthropic, ollama, custom, codex",
         )
+
+
+def get_google_llm_client():
+    """Get Google Gemini client for testing purposes.
+    
+    Returns:
+        genai.Client: Configured Google Gemini client
+        
+    Raises:
+        HTTPException: If GOOGLE_API_KEY is not set
+    """
+    from google import genai
+    from utils.get_env import get_google_api_key_env
+    
+    api_key = get_google_api_key_env()
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="Google API Key is not set",
+        )
+    return genai.Client()
+
+
+def get_large_model():
+    """Get the configured large language model name.
+    
+    This is an alias for get_model() to maintain compatibility with tests.
+    
+    Returns:
+        str: The configured model name for the selected LLM provider
+    """
+    return get_model()

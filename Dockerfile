@@ -2,7 +2,6 @@ FROM python:3.11-slim-bookworm
 
 # Install Node.js and npm
 RUN apt-get update && apt-get install -y \
-    nginx \
     curl \
     libreoffice \
     fontconfig \
@@ -14,6 +13,9 @@ RUN apt-get update && apt-get install -y \
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
     apt-get install -y nodejs
 
+# Create non-root user for OpenShift compatibility
+RUN groupadd -r appuser --gid=1001 && \
+    useradd -r -g appuser --uid=1001 appuser
 
 # Create a working directory
 WORKDIR /app  
@@ -52,11 +54,16 @@ WORKDIR /app
 COPY servers/fastapi/ ./servers/fastapi/
 COPY start.js LICENSE NOTICE ./
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/nginx.conf
+# Create directories and set permissions for OpenShift random UID
+RUN mkdir -p /app_data /tmp/presenton && \
+    chown -R appuser:appuser /app /app_data /tmp/presenton && \
+    chmod -R 775 /app /app_data /tmp/presenton
 
-# Expose the port
-EXPOSE 80
+# Switch to non-root user
+USER appuser
+
+# Expose the port (use 8080 instead of 80 for non-root)
+EXPOSE 8080
 
 # Start the servers
 CMD ["node", "/app/start.js"]

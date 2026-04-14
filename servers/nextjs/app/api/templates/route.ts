@@ -1,3 +1,6 @@
+// Force dynamic rendering for this API route (reads filesystem)
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server'
 import { promises as fs } from 'fs'
 import path from 'path'

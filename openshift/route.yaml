@@ -1,0 +1,15 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: presenton
+  labels:
+    app: presenton
+spec:
+  to:
+    kind: Service
+    name: presenton
+  port:
+    targetPort: nextjs
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

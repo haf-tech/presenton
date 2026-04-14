@@ -44,10 +44,10 @@ async def main():
 
         # Start the MCP server
         uvicorn_config = {"reload": True}
-        print(f"DEBUG: Starting MCP server on host=127.0.0.1, port={args.port}")
+        print(f"DEBUG: Starting MCP server on host=0.0.0.0, port={args.port}")
         await mcp.run_async(
             transport="http",
-            host="127.0.0.1",
+            host="0.0.0.0",
             port=args.port,
             uvicorn_config=uvicorn_config,
         )

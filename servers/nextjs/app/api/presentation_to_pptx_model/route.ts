@@ -1,3 +1,6 @@
+// Force dynamic rendering for this API route (uses searchParams)
+export const dynamic = 'force-dynamic';
+
 import { ApiError } from "@/models/errors";
 import { NextRequest, NextResponse } from "next/server";
 import puppeteer, { Browser, ElementHandle, Page } from "puppeteer";

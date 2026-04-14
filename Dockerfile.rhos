@@ -1,0 +1,57 @@
+FROM ghcr.io/presenton/presenton:latest
+
+ # 1. Switch to port 8080 (unprivileged)
+RUN sed -i 's/listen\s*80;/listen 8080;/g' /etc/nginx/nginx.conf && \
+    sed -i 's/listen\s*\[::\]:80;/listen [::]:8080;/g' /etc/nginx/nginx.conf
+
+# 2. Move PID and logs to /tmp (writable without privileges)
+RUN sed -i 's|pid\s*/var/run/nginx.pid;|pid /tmp/nginx.pid;|g' /etc/nginx/nginx.conf && \
+    sed -i 's|pid\s*/run/nginx.pid;|pid /tmp/nginx.pid;|g'     /etc/nginx/nginx.conf
+RUN sed -i 's|error_log\s*/var/log/nginx/error.log;|error_log /tmp/nginx-error.log;|g' /etc/nginx/nginx.conf && \
+    sed -i 's|access_log\s*/var/log/nginx/access.log;|access_log /tmp/nginx-access.log;|g' /etc/nginx/nginx.conf
+
+# 3. Remove "user" directive - irrelevant without root: originally nginx makes: user www-data. If we leave this line and start as 1001, this is not a show stop, but we will get a warning, the code ignores it, but just to avoid it.  
+RUN sed -i '/^user /d' /etc/nginx/nginx.conf
+
+# 4. Directories created a build time with root privileges but at run time given permission to the user 1001. 
+RUN mkdir -p \
+        /var/cache/nginx \
+        /var/log/nginx \
+        /var/run \
+        /var/lib/nginx/body \
+        /var/lib/nginx/fastcgi \
+        /var/lib/nginx/proxy \
+        /var/lib/nginx/scgi \
+        /var/lib/nginx/uwsgi \
+        /etc/nginx/conf.d && \
+    touch /var/run/nginx.pid && \  
+    chown -R 1001:0 \
+        /var/cache/nginx \
+        /var/log/nginx \
+        /var/run/nginx.pid \
+        /var/lib/nginx \
+        /etc/nginx/conf.d && \
+    chmod -R g+rwX \
+        /var/cache/nginx \
+        /var/log/nginx \
+        /var/run/nginx.pid \
+        /var/lib/nginx \
+        /etc/nginx/conf.d
+
+#Ensure you have identified the subdirectories required by ChromaDB and touch only that
+#docker run --entrypoint /bin/sh ghcr.io/presenton/presenton:latest \
+# -c "find /app -name '*.sqlite*' -o -name 'chroma*' 2>/dev/null"
+
+# 5. Create specific directories for user 1001
+RUN mkdir -p /app_data /tmp/presenton /tmp/ollama /tmp/torch /tmp/chroma && \
+    chown -R 1001:0 /app_data /tmp/presenton /tmp/ollama /tmp/torch /tmp/chroma && \
+    chmod -R g+rwX  /app_data /tmp/presenton /tmp/ollama /tmp/torch /tmp/chroma && \
+    chown -R 1001:0 /app/servers/fastapi/chroma_db && \
+    chmod -R g+rwX  /app/servers/fastapi/chroma_db
+
+# 6. Register UID 1001 in /etc/passwd (required for PyTorch/getpwuid)
+RUN echo "presenton:x:1001:0:Presenton User:/tmp:/bin/sh" >> /etc/passwd
+
+USER 1001
+
+EXPOSE 8080
